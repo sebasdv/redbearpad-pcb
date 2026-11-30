@@ -227,8 +227,44 @@ for ref, (_, x, y, _) in PLACE.items():
 # ---------- pistas ----------
 # (net, capa, ancho, [(x, y), ...]) y (net, x, y). El ruteo vive aqui: regenerar
 # la placa NO lo borra.
-TRACKS = []
-VIAS = []
+F, B, TW = pcbnew.F_Cu, pcbnew.B_Cu, 0.25
+J1X, J2X = 40.38, 55.62
+def PIN(n):                              # y del pin n de J1/J2
+    return 1.667 + (n - 1) * 2.54
+# Los pads son THT (existen en ambas capas), asi que una net cambia de capa
+# solo donde hace falta cruzar otra: 4 vias en total. Los tramos finales a
+# J1/J2 entran siempre por el lado exterior del header.
+TRACKS = [
+    # ---- lado izquierdo -> J1 ----
+    ("SW1", F, TW, [(12.75, 13.75), (36, 13.75), (36, PIN(12))]),           # Arriba
+    ("SW1", B, TW, [(36, PIN(12)), (J1X, PIN(12))]),
+    ("SW2", F, TW, [(12.75, 31.75), (34, 31.75), (34, PIN(10))]),           # Abajo
+    ("SW2", B, TW, [(34, PIN(10)), (J1X, PIN(10))]),
+    ("SW3", B, TW, [(3.75, 22.75), (10.25, 22.75), (12.5, 25), (30, 25),    # Izquierda
+                    (30 + PIN(11) - 25, PIN(11)), (J1X, PIN(11))]),
+    ("SW4", B, TW, [(21.75, 22.75), (28.25, 22.75),                         # Derecha
+                    (28.25 + 22.75 - PIN(9), PIN(9)), (J1X, PIN(9))]),
+    ("SW9", F, TW, [(13.75, 2.59), (16, 4.84), (16, 8), (37.5, 8),          # L
+                    (37.5, PIN(14) - 1), (38.5, PIN(14)), (J1X, PIN(14))]),
+    ("SW11", B, TW, [(28.75, 37.75), (35.25, 37.75), (35.25, PIN(13) + 1),  # Select
+                     (36.25, PIN(13)), (J1X, PIN(13))]),
+    # ---- lado derecho -> J2 ----
+    ("SW5", F, TW, [(74.25, 22.75), (63, 22.75), (63, PIN(12) - 3.1),       # X
+                    (59.9, PIN(12))]),
+    ("SW5", B, TW, [(59.9, PIN(12)), (J2X, PIN(12))]),
+    ("SW6", F, TW, [(83.25, 13.75), (59, 13.75), (59, PIN(11))]),           # Y
+    ("SW6", B, TW, [(59, PIN(11)), (J2X, PIN(11))]),
+    ("SW7", B, TW, [(83.25, 31.75), (61, 31.75), (61, PIN(9)),              # A
+                    (J2X, PIN(9))]),
+    ("SW8", B, TW, [(92.25, 22.75), (85.75, 22.75), (83.5, 25), (66, 25),   # B
+                    (66 - (25 - PIN(8)), PIN(8)), (J2X, PIN(8))]),
+    ("SW10", F, TW, [(77.75, 2.59), (80, 4.84), (80, 8), (57.6, 8),         # R
+                     (57.6, PIN(14) - 1), (56.6, PIN(14)), (J2X, PIN(14))]),
+    ("SW12", B, TW, [(67.25, 37.75), (60.75, 37.75), (60.75, PIN(13) + 1),  # Start
+                     (59.75, PIN(13)), (J2X, PIN(13))]),
+]
+VIAS = [("SW1", 36, PIN(12)), ("SW2", 34, PIN(10)),
+        ("SW5", 59.9, PIN(12)), ("SW6", 59, PIN(11))]
 for net, layer, width, pts in TRACKS:
     for a, b in zip(pts, pts[1:]):
         t = pcbnew.PCB_TRACK(board)
@@ -271,5 +307,8 @@ silk("BLEND MICRO", 48, 39.5, layer=pcbnew.B_SilkS, mirror=True, size=1.2)
 # ---------- rellenar zonas y guardar ----------
 filler = pcbnew.ZONE_FILLER(board)
 filler.Fill(board.Zones())
+board.BuildConnectivity()
+unrouted = board.GetConnectivity().GetUnconnectedCount(True)
+assert unrouted == 0, "nets sin rutear: %d" % unrouted
 board.Save(PCB)
 print("PCB escrita:", PCB)

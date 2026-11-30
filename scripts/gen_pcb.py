@@ -12,7 +12,8 @@ NETFILE = os.path.join(ROOT, "redbearpad.net")
 LOCAL_LIB = os.path.join(ROOT, "libs", "redbearpad.pretty")
 # Ruta de los footprints estandar de KiCad. Ajustar segun instalacion local
 # si se mueve a otra maquina o cambia la version (p.ej. 9.0 -> 9.1).
-KICAD_FP = r"C:\Users\sebastian.duarte\AppData\Local\Programs\KiCad\9.0\share\kicad\footprints"
+KICAD_FP = os.path.join(os.environ.get(
+    "KICAD_SHARE", r"C:\Program Files\KiCad\9.0\share\kicad"), "footprints")
 
 def MM(x, y):
     return pcbnew.VECTOR2I(int(round(x * 1e6)), int(round(y * 1e6)))
@@ -53,29 +54,40 @@ while True:
     idx = idx + m.start() + len(blk)
 
 # ---------- placement ----------
-SW_FP = (LOCAL_LIB, "SW_Redragon_LowProfile_PCB_1.00u")
-TACT_FP = (LOCAL_LIB, "SW_Tact_CAX_4.5x4.5")
+BTN_LIB = os.path.join(KICAD_FP, "Button_Switch_THT.pretty")
+TACT_FP = (BTN_LIB, "SW_PUSH_6mm")           # origen en pad 1; centro = +(3.25, 2.25)
+ANGLED_FP = (BTN_LIB, "SW_Tactile_SPST_Angled_PTS645Vx58-2LFS")
 S14 = (os.path.join(KICAD_FP, "Connector_PinSocket_2.54mm.pretty"),
        "PinSocket_1x14_P2.54mm_Vertical")
 HOLE = (LOCAL_LIB, "MountingHole_3.1mm")
 BLENDMICRO_FP = (LOCAL_LIB, "BlendMicro_Module")
 
+W, H = 96.0, 46.0                      # contorno de la placa (mm)
+# Centro del cuerpo de cada tact frontal. Cruceta en cruz centrada en (16, 25),
+# ABXY en diamante centrado en (80, 25), radio 9 mm.
+CENTER = {
+    "SW1": (16, 16), "SW2": (16, 34), "SW3": (7, 25), "SW4": (25, 25),   # Up Dn Iz De
+    "SW5": (71, 25), "SW6": (80, 16), "SW7": (80, 34), "SW8": (89, 25),  # X Y A B
+    "SW11": (32, 40), "SW12": (64, 40),                                  # Select Start
+}
+
 PLACE = {
-    "SW1":  (SW_FP, 32, 32, False), "SW2":  (SW_FP, 32, 48, False),
-    "SW3":  (SW_FP, 16, 48, False), "SW4":  (SW_FP, 48, 48, False),
-    "SW5":  (SW_FP, 64, 32, False), "SW6":  (SW_FP, 80, 32, False),
-    "SW7":  (SW_FP, 64, 48, False), "SW8":  (SW_FP, 80, 48, False),
-    "SW9":  (SW_FP, 16, 16, False), "SW10": (SW_FP, 80, 16, False),
-    "SW11": (TACT_FP, 32, 16, False), "SW12": (TACT_FP, 64, 16, False),
+    # L y R acodados: cara frontal del cuerpo a ras del canto (origen y=2.59),
+    # centro del cuerpo en x=16 / x=80 (origen x = centro - 2.25). Embolo x58
+    # sobresale 3.26 mm. Orientacion 0: el footprint ya apunta a -y.
+    "SW9":  (ANGLED_FP, 13.75, 2.59, False),
+    "SW10": (ANGLED_FP, 77.75, 2.59, False),
     "J1": (S14, 40.38, 1.667, True),
     "J2": (S14, 55.62, 1.667, True),
     "H1": (HOLE, 4, 4, False), "H2": (HOLE, 92, 4, False),
-    "H3": (HOLE, 4, 60, False), "H4": (HOLE, 92, 60, False),
+    "H3": (HOLE, 4, H - 4, False), "H4": (HOLE, 92, H - 4, False),
     # Placeholder visual (sin pads, sin nets) del modulo Blend Micro enchufado
     # en J1/J2; ver libs/redbearpad.pretty/BlendMicro_Module.kicad_mod. NO se
     # flipea: el footprint ya se autoria nativo en B.Cu.
     "BLENDMICRO1": (BLENDMICRO_FP, 48.0, 21.044, False),
 }
+for _ref, (_cx, _cy) in CENTER.items():
+    PLACE[_ref] = (TACT_FP, _cx - 3.25, _cy - 2.25, False)
 
 board = pcbnew.NewBoard(PCB)
 
@@ -111,9 +123,10 @@ for ref, ((lib, fpname), x, y, flip) in PLACE.items():
 
 for name, nodes in NETS.items():
     for ref, pin in nodes:
-        pad = fps[ref].FindPadByNumber(pin)
-        assert pad is not None, (ref, pin)
-        pad.SetNet(net_objs[name])
+        pads = [p for p in fps[ref].Pads() if p.GetNumber() == pin]
+        assert pads, (ref, pin)
+        for pad in pads:                 # todos los pads con ese numero
+            pad.SetNet(net_objs[name])
 
 # ---------- asserts de posiciones de pads (el "test" de placement) ----------
 def pad_at(ref, pin):
@@ -123,9 +136,23 @@ def pad_at(ref, pin):
 def close(a, b, tol=0.01):
     return abs(a[0] - b[0]) < tol and abs(a[1] - b[1]) < tol
 
-assert close(pad_at("SW1", "1"), (35.8, 35.8)), pad_at("SW1", "1")
-assert close(pad_at("SW1", "2"), (32.0, 38.5)), pad_at("SW1", "2")
-assert close(pad_at("SW8", "1"), (83.8, 51.8)), pad_at("SW8", "1")
+# centro de cada tact frontal = promedio de sus 4 pads
+for ref, (cx, cy) in CENTER.items():
+    xs = [p.GetPosition().x / 1e6 for p in fps[ref].Pads()]
+    ys = [p.GetPosition().y / 1e6 for p in fps[ref].Pads()]
+    assert close((sum(xs) / len(xs), sum(ys) / len(ys)), (cx, cy)), ref
+# toda pata numerada "1"/"2" de todo switch tiene net (SW_PUSH_6mm trae dos
+# pads "1" y dos "2": si solo se asigna el primero, dos patas quedan flotando)
+for ref, fp in fps.items():
+    if ref.startswith("SW"):
+        for p in fp.Pads():
+            if p.GetNumber() in ("1", "2"):
+                assert p.GetNetname() in (ref, "GND"), (ref, p.GetNumber())
+# el embolo de L/R sobresale del canto superior (y=0) y sus pads quedan dentro
+for ref in ("SW9", "SW10"):
+    bb = fps[ref].GetBoundingBox(False)       # sin textos: fab incluye embolo
+    assert bb.GetTop() / 1e6 < -2.0, (ref, bb.GetTop() / 1e6)
+    assert min(p.GetPosition().y for p in fps[ref].Pads()) / 1e6 > 1.0, ref
 assert close(pad_at("J1", "1"), (40.38, 1.667)), pad_at("J1", "1")
 assert close(pad_at("J1", "14"), (40.38, 34.687)), pad_at("J1", "14")
 assert close(pad_at("J2", "2"), (55.62, 4.207)), pad_at("J2", "2")
@@ -133,7 +160,7 @@ assert close(pad_at("J2", "8"), (55.62, 19.447)), pad_at("J2", "8")
 assert fps["J1"].GetLayer() == pcbnew.B_Cu, "J1 debe estar en la cara inferior"
 assert fps["J2"].GetLayer() == pcbnew.B_Cu, "J2 debe estar en la cara inferior"
 
-# ---------- contorno: rect 96x64, esquinas r=1 ----------
+# ---------- contorno: rect W x H, esquinas r=1 ----------
 def edge_seg(x1, y1, x2, y2):
     s = pcbnew.PCB_SHAPE(board)
     s.SetShape(pcbnew.SHAPE_T_SEGMENT)
@@ -150,13 +177,13 @@ def edge_arc(sx, sy, mx, my, ex, ey):
 
 R = 1.0
 K = R * (1 - 0.70710678)   # sagita del punto medio del arco de 90 grados
-edge_seg(R, 0, 96 - R, 0)
-edge_seg(96, R, 96, 64 - R)
-edge_seg(96 - R, 64, R, 64)
-edge_seg(0, 64 - R, 0, R)
-edge_arc(96 - R, 0, 96 - K, K, 96, R)
-edge_arc(96, 64 - R, 96 - K, 64 - K, 96 - R, 64)
-edge_arc(R, 64, K, 64 - K, 0, 64 - R)
+edge_seg(R, 0, W - R, 0)
+edge_seg(W, R, W, H - R)
+edge_seg(W - R, H, R, H)
+edge_seg(0, H - R, 0, R)
+edge_arc(W - R, 0, W - K, K, W, R)
+edge_arc(W, H - R, W - K, H - K, W - R, H)
+edge_arc(R, H, K, H - K, 0, H - R)
 edge_arc(0, R, K, K, R, 0)
 
 # ---------- zonas GND ----------
@@ -168,7 +195,7 @@ for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
     z.SetMinThickness(FMM(0.25))
     outline = z.Outline()
     outline.NewOutline()
-    for px, py in ((0, 0), (96, 0), (96, 64), (0, 64)):
+    for px, py in ((0, 0), (W, 0), (W, H), (0, H)):
         outline.Append(FMM(px), FMM(py))
     z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
     board.Add(z)
@@ -194,15 +221,14 @@ def npth_keepout(cx, cy, r, segs=32):
     board.Add(z)
 
 for ref, (_, x, y, _) in PLACE.items():
-    if ref in ("SW11", "SW12"):
-        continue                         # tact: sin agujero central grande
-    if ref.startswith("SW"):
-        npth_keepout(x, y, 2.6)          # agujero central 4.4 mm
-    elif ref.startswith("H"):
+    if ref.startswith("H"):
         npth_keepout(x, y, 1.95)         # agujero de montaje 3.1 mm
 
 # ---------- pistas ----------
-TRACKS = []  # se rutea en la Task 6
+# (net, capa, ancho, [(x, y), ...]) y (net, x, y). El ruteo vive aqui: regenerar
+# la placa NO lo borra.
+TRACKS = []
+VIAS = []
 for net, layer, width, pts in TRACKS:
     for a, b in zip(pts, pts[1:]):
         t = pcbnew.PCB_TRACK(board)
@@ -210,6 +236,13 @@ for net, layer, width, pts in TRACKS:
         t.SetWidth(FMM(width)); t.SetLayer(layer)
         t.SetNet(net_objs[net])
         board.Add(t)
+for net, x, y in VIAS:
+    v = pcbnew.PCB_VIA(board)
+    v.SetPosition(MM(x, y))
+    v.SetWidth(pcbnew.F_Cu, FMM(0.8)); v.SetDrill(FMM(0.4))
+    v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+    v.SetNet(net_objs[net])
+    board.Add(v)
 
 # ---------- serigrafia ----------
 def silk(textstr, x, y, layer=pcbnew.F_SilkS, size=1.2, mirror=False):
@@ -221,16 +254,6 @@ def silk(textstr, x, y, layer=pcbnew.F_SilkS, size=1.2, mirror=False):
     t.SetTextThickness(FMM(0.2))
     t.SetMirrored(mirror)
     board.Add(t)
-
-silk("REDBEARPAD", 75, 8, size=2.0)
-# Etiquetas centradas encima del marco serigrafico de cada switch (el marco
-# llega hasta centro-7.1). SW4/SW8 se corren para no pisar el pad GND del
-# switch vecino de arriba (SW2/SW7 pad2 en y=38.5).
-SILK_SW = {"SW4": (35.0, 40.0), "SW8": (76.5, 40.0)}
-for ref, (_, x, y, _) in PLACE.items():
-    if ref.startswith("SW"):
-        lx, ly = SILK_SW.get(ref, (x, y - 8.2))
-        silk(ref, lx, ly, size=1.0)
 
 def silk_line(x1, y1, x2, y2, layer):
     s = pcbnew.PCB_SHAPE(board)

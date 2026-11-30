@@ -102,6 +102,8 @@ for ref, ((lib, fpname), x, y, flip) in PLACE.items():
     fp = pcbnew.FootprintLoad(lib, fpname)
     assert fp is not None, (lib, fpname)
     fp.SetReference(ref)
+    if ref.startswith("SW"):
+        fp.Reference().SetVisible(False)   # se rotula por funcion (UP, A, ...)
     if ref in ("J1", "J2"):
         # BlendMicro_Module_V1_mirrored.step ya incluye sus propios headers
         # modelados; el modelo de fabrica del PinSocket queda redundante y
@@ -290,6 +292,16 @@ def silk(textstr, x, y, layer=pcbnew.F_SilkS, size=1.2, mirror=False):
     t.SetTextThickness(FMM(0.2))
     t.SetMirrored(mirror)
     board.Add(t)
+
+# Etiqueta de funcion encima de cada tact frontal (cuerpo 6x6: borde en
+# centro-3) y debajo del cuerpo de L/R. Ninguna pisa pads.
+LABEL = {"SW1": "UP", "SW2": "DN", "SW3": "LT", "SW4": "RT", "SW5": "X",
+         "SW6": "Y", "SW7": "A", "SW8": "B", "SW11": "SEL", "SW12": "STA"}
+for ref, (cx, cy) in CENTER.items():
+    silk(LABEL[ref], cx, cy - 4.6, size=1.0)
+silk("L", 16, 8.9, size=1.0)
+silk("R", 80, 8.9, size=1.0)
+silk("REDBEARPAD v3", 48, 44, size=1.5)
 
 def silk_line(x1, y1, x2, y2, layer):
     s = pcbnew.PCB_SHAPE(board)

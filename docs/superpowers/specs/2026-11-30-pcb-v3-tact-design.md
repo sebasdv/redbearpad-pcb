@@ -111,8 +111,7 @@ con el firmware actual sin tocarlo.
 
 Sin cambios: cada switch une un GPIO a GND, `INPUT_PULLUP`. El netlist esperado
 en `scripts/verify_netlist.py` sigue siendo válido tal cual. Planos GND en ambas
-caras. Las patas de anclaje de los acodados van a GND o sin net, según el
-footprint.
+caras. Las patas de anclaje de los acodados van a GND (marco metálico que toca el dedo).
 
 ### Verificación
 

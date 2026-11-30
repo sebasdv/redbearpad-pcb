@@ -130,6 +130,11 @@ for name, nodes in NETS.items():
         for pad in pads:                 # todos los pads con ese numero
             pad.SetNet(net_objs[name])
 
+for ref in ("SW9", "SW10"):              # anclajes de los acodados -> GND
+    for pad in fps[ref].Pads():
+        if pad.GetNumber() == "":
+            pad.SetNet(net_objs["GND"])
+
 # ---------- asserts de posiciones de pads (el "test" de placement) ----------
 def pad_at(ref, pin):
     p = fps[ref].FindPadByNumber(pin).GetPosition()
@@ -155,6 +160,9 @@ for ref in ("SW9", "SW10"):
     bb = fps[ref].GetBoundingBox(False)       # sin textos: fab incluye embolo
     assert bb.GetTop() / 1e6 < -2.0, (ref, bb.GetTop() / 1e6)
     assert min(p.GetPosition().y for p in fps[ref].Pads()) / 1e6 > 1.0, ref
+    # patas de anclaje (sin numero) a GND: es el marco que toca el dedo (ESD)
+    anchors = [p for p in fps[ref].Pads() if p.GetNumber() == ""]
+    assert len(anchors) == 2 and all(p.GetNetname() == "GND" for p in anchors), ref
 assert close(pad_at("J1", "1"), (40.38, 1.667)), pad_at("J1", "1")
 assert close(pad_at("J1", "14"), (40.38, 34.687)), pad_at("J1", "14")
 assert close(pad_at("J2", "2"), (55.62, 4.207)), pad_at("J2", "2")

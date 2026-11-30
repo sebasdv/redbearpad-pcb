@@ -60,6 +60,8 @@ ANGLED_FP = (BTN_LIB, "SW_Tactile_SPST_Angled_PTS645Vx58-2LFS")
 S14 = (os.path.join(KICAD_FP, "Connector_PinSocket_2.54mm.pretty"),
        "PinSocket_1x14_P2.54mm_Vertical")
 HOLE = (LOCAL_LIB, "MountingHole_3.1mm")
+JUMPER_FP = (os.path.join(KICAD_FP, "Jumper.pretty"),
+             "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm")
 BLENDMICRO_FP = (LOCAL_LIB, "BlendMicro_Module")
 
 W, H = 96.0, 46.0                      # contorno de la placa (mm)
@@ -79,6 +81,9 @@ PLACE = {
     "SW10": (ANGLED_FP, 77.75, 2.59, False),
     "J1": (S14, 40.38, 1.667, True),
     "J2": (S14, 55.62, 1.667, True),
+    # JP1 (cara superior, entre los zocalos, a la altura de J2.4): cerrado =
+    # Arduino Pro Micro, abierto = Blend Micro. Girado 180: pad 1 hacia J2.
+    "JP1": (JUMPER_FP, 52.5, 1.667 + 3 * 2.54, False),
     "H1": (HOLE, 4, 4, False), "H2": (HOLE, 92, 4, False),
     "H3": (HOLE, 4, H - 4, False), "H4": (HOLE, 92, H - 4, False),
     # Placeholder visual (sin pads, sin nets) del modulo Blend Micro enchufado
@@ -102,7 +107,7 @@ for ref, ((lib, fpname), x, y, flip) in PLACE.items():
     fp = pcbnew.FootprintLoad(lib, fpname)
     assert fp is not None, (lib, fpname)
     fp.SetReference(ref)
-    if ref.startswith("SW"):
+    if ref.startswith("SW") or ref == "JP1":
         fp.Reference().SetVisible(False)   # se rotula por funcion (UP, A, ...)
     if ref in ("J1", "J2"):
         # BlendMicro_Module_V1_mirrored.step ya incluye sus propios headers
@@ -120,7 +125,7 @@ for ref, ((lib, fpname), x, y, flip) in PLACE.items():
         fp.SetPosition(MM(x, y))
     else:
         fp.SetPosition(MM(x, y))
-        fp.SetOrientationDegrees(0)
+        fp.SetOrientationDegrees(180 if ref == "JP1" else 0)
     fps[ref] = fp
 
 for name, nodes in NETS.items():
@@ -155,6 +160,9 @@ for ref, fp in fps.items():
         for p in fp.Pads():
             if p.GetNumber() in ("1", "2"):
                 assert p.GetNetname() in (ref, "GND"), (ref, p.GetNumber())
+assert fps["JP1"].FindPadByNumber("1").GetNetname() == "PM_GND"
+assert fps["JP1"].FindPadByNumber("2").GetNetname() == "GND"
+assert close(pad_at("J2", "4"), (55.62, 9.287)), pad_at("J2", "4")
 # el embolo de L/R sobresale del canto superior (y=0) y sus pads quedan dentro
 for ref in ("SW9", "SW10"):
     bb = fps[ref].GetBoundingBox(False)       # sin textos: fab incluye embolo
@@ -239,6 +247,7 @@ for ref, (_, x, y, _) in PLACE.items():
 # la placa NO lo borra.
 F, B, TW = pcbnew.F_Cu, pcbnew.B_Cu, 0.25
 J1X, J2X = 40.38, 55.62
+JP1X = 52.5                              # centro de JP1
 def PIN(n):                              # y del pin n de J1/J2
     return 1.667 + (n - 1) * 2.54
 # Los pads son THT (existen en ambas capas), asi que una net cambia de capa
@@ -246,9 +255,11 @@ def PIN(n):                              # y del pin n de J1/J2
 # J1/J2 entran siempre por el lado exterior del header.
 TRACKS = [
     # ---- lado izquierdo -> J1 ----
-    ("SW1", F, TW, [(12.75, 13.75), (36, 13.75), (36, PIN(12))]),           # Arriba
-    ("SW1", B, TW, [(36, PIN(12)), (J1X, PIN(12))]),
-    ("SW2", F, TW, [(12.75, 31.75), (34, 31.75), (34, PIN(10))]),           # Abajo
+    ("SW1", F, TW, [(12.75, 13.75), (35.3, 13.75), (35.3, PIN(12) - 1),     # Arriba
+                    (36.3, PIN(12))]),
+    ("SW1", B, TW, [(36.3, PIN(12)), (J1X, PIN(12))]),
+    ("SW2", F, TW, [(12.75, 31.75), (33, 31.75), (33, PIN(10) + 1),         # Abajo
+                    (34, PIN(10))]),
     ("SW2", B, TW, [(34, PIN(10)), (J1X, PIN(10))]),
     ("SW3", B, TW, [(3.75, 22.75), (10.25, 22.75), (12.5, 25), (30, 25),    # Izquierda
                     (30 + PIN(11) - 25, PIN(11)), (J1X, PIN(11))]),
@@ -262,7 +273,8 @@ TRACKS = [
     ("SW5", F, TW, [(74.25, 22.75), (63, 22.75), (63, PIN(12) - 3.1),       # X
                     (59.9, PIN(12))]),
     ("SW5", B, TW, [(59.9, PIN(12)), (J2X, PIN(12))]),
-    ("SW6", F, TW, [(83.25, 13.75), (59, 13.75), (59, PIN(11))]),           # Y
+    ("SW6", F, TW, [(83.25, 13.75), (60, 13.75), (60, PIN(11) - 1),         # Y
+                    (59, PIN(11))]),
     ("SW6", B, TW, [(59, PIN(11)), (J2X, PIN(11))]),
     ("SW7", B, TW, [(83.25, 31.75), (61, 31.75), (61, PIN(9)),              # A
                     (J2X, PIN(9))]),
@@ -272,16 +284,54 @@ TRACKS = [
                      (57.6, PIN(14) - 1), (56.6, PIN(14)), (J2X, PIN(14))]),
     ("SW12", B, TW, [(67.25, 37.75), (60.75, 37.75), (60.75, PIN(13) + 1),  # Start
                      (59.75, PIN(13)), (J2X, PIN(13))]),
+    # ---- Pro Micro: J2.4 -> JP1 (cara superior, entre los zocalos) ----
+    ("PM_GND", F, TW, [(JP1X + 0.65, PIN(4)), (J2X, PIN(4))]),
 ]
-VIAS = [("SW1", 36, PIN(12)), ("SW2", 34, PIN(10)),
+VIAS = [("SW1", 36.3, PIN(12)), ("SW2", 34, PIN(10)),
         ("SW5", 59.9, PIN(12)), ("SW6", 59, PIN(11))]
+
+CHAMFER = 1.0                            # mm recortados a cada lado de la esquina
+def chamfer(pts):
+    """Reemplaza cada esquina de mas de 45 grados por un chaflan a 45. Las
+    esquinas que caen en el centro de un pad se dejan (el pad las cubre)."""
+    out = [pts[0]]
+    for a, b, d in zip(pts, pts[1:], pts[2:]):
+        l1, l2 = math.dist(a, b), math.dist(b, d)
+        u = ((b[0] - a[0]) / l1, (b[1] - a[1]) / l1)
+        v = ((d[0] - b[0]) / l2, (d[1] - b[1]) / l2)
+        if (round(b[0], 3), round(b[1], 3)) in PADPTS or u[0] * v[0] + u[1] * v[1] > 0.70:
+            out.append(b)
+        else:
+            c = min(CHAMFER, l1 / 2, l2 / 2)
+            out += [(b[0] - u[0] * c, b[1] - u[1] * c), (b[0] + v[0] * c, b[1] + v[1] * c)]
+    return out + [pts[-1]]
+PADPTS = {(round(p.GetPosition().x / 1e6, 3), round(p.GetPosition().y / 1e6, 3))
+          for fp in fps.values() for p in fp.Pads()}
+SEGS = []                                # (net, a, b) de todo segmento creado
 for net, layer, width, pts in TRACKS:
+    pts = chamfer(pts)
     for a, b in zip(pts, pts[1:]):
+        SEGS.append((net, a, b))
         t = pcbnew.PCB_TRACK(board)
         t.SetStart(MM(*a)); t.SetEnd(MM(*b))
         t.SetWidth(FMM(width)); t.SetLayer(layer)
         t.SetNet(net_objs[net])
         board.Add(t)
+# Regla de inspeccion: ninguna esquina de pista gira mas de 45 grados (sin
+# angulos rectos ni agudos), tampoco al cambiar de capa en una via. Las
+# esquinas que caen en el centro de un pad no cuentan.
+_ends = {}
+for net, a, b in SEGS:
+    for p, q in ((a, b), (b, a)):
+        _ends.setdefault((net, round(p[0], 3), round(p[1], 3)), []).append(q)
+for (net, x, y), others in _ends.items():
+    if (x, y) in PADPTS or len(others) < 2:
+        continue
+    assert len(others) == 2, ("union en T fuera de pad", net, x, y)
+    (ux, uy), (vx, vy) = [((q[0] - x) / math.hypot(q[0] - x, q[1] - y),
+                           (q[1] - y) / math.hypot(q[0] - x, q[1] - y)) for q in others]
+    assert ux * vx + uy * vy < -0.70, ("esquina > 45 grados", net, x, y)
+
 for net, x, y in VIAS:
     v = pcbnew.PCB_VIA(board)
     v.SetPosition(MM(x, y))
@@ -310,6 +360,7 @@ for ref, (cx, cy) in CENTER.items():
 silk("L", 16, 8.9, size=1.0)
 silk("R", 80, 8.9, size=1.0)
 silk("REDBEARPAD v3", 48, 44, size=1.5)
+silk("JP1 PRO MICRO", 48, 11.6, size=0.8)
 
 def silk_line(x1, y1, x2, y2, layer):
     s = pcbnew.PCB_SHAPE(board)
@@ -322,6 +373,9 @@ for (x1, y1, x2, y2) in ((38.8, 0.2, 38.8, 42.1), (57.2, 0.2, 57.2, 42.1),
                           (38.8, 42.1, 57.2, 42.1)):
     silk_line(x1, y1, x2, y2, pcbnew.B_SilkS)
 silk("USB", 48, 3.0, layer=pcbnew.B_SilkS, mirror=True, size=1.2)
+# El Pro Micro (2x12) se enchufa alineado hacia abajo: su pin 1 en la posicion 3
+silk_line(42.0, 5.477, 54.0, 5.477, pcbnew.B_SilkS)
+silk("PRO MICRO", 48, 7.3, layer=pcbnew.B_SilkS, mirror=True, size=1.0)
 silk("BLEND MICRO", 48, 39.5, layer=pcbnew.B_SilkS, mirror=True, size=1.2)
 
 # ---------- rellenar zonas y guardar ----------

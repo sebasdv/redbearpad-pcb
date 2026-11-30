@@ -1,7 +1,7 @@
 # RedBearPad v3 — compatibilidad con Arduino Pro Micro (24 pines) — Diseño corto
 
 **Fecha:** 2026-11-30
-**Estado:** Pendiente de aprobación
+**Estado:** Aprobado (2026-11-30)
 **Rama:** `pcb-v3-tact` (solo local)
 **Base:** `2026-11-30-pcb-v3-tact-design.md`
 

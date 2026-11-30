@@ -41,9 +41,14 @@ Convención del diamante: **Y arriba, A abajo, X izquierda, B derecha**.
 
 ## Ruteo
 
-12 nets ruteadas por script, 0.25 mm, con 4 vías. Los pads son through-hole, así
+13 nets ruteadas por script, 0.25 mm, con 4 vías. Los pads son through-hole, así
 que cada net cambia de capa solo donde necesita cruzar otra. GND va por los
 planos de ambas caras. **DRC con todas las severidades: 0 violaciones, 0 sin conectar.**
+
+**Esquinas a 45°:** `gen_pcb.py` achaflana toda esquina de pista (1 mm por lado)
+y falla si alguna gira más de 45°, incluidos los cambios de capa en vías.
+`scripts/check_track_angles.py` hace la misma comprobación sobre el `.kicad_pcb`
+guardado, independiente del generador.
 
 ## Pedido en JLCPCB
 
@@ -64,16 +69,37 @@ Medir con pie de metro los switches reales contra los footprints:
 
 ## Conexiones (firmware XInput)
 
-| Función | Ref | Pin Arduino | Botón XInput |
-|---|---|---|---|
-| Arriba / Abajo / Izquierda / Derecha | SW1 / SW2 / SW3 / SW4 | D3 / D1 / D2 / D0 | stick izq. + D-pad |
-| X / Y | SW5 / SW6 | D11 / D12 | X / Y |
-| A / B | SW7 / SW8 | A0 / A1 | A / B |
-| L / R | SW9 / SW10 | D8 / D9 | LB / RB |
-| Select / Start | SW11 / SW12 | D5 / D10 | BACK / START |
+| Función | Ref | Pin en Blend Micro | Pin en Pro Micro | Botón XInput |
+|---|---|---|---|---|
+| Arriba / Abajo / Izquierda / Derecha | SW1 / SW2 / SW3 / SW4 | D3 / D1 / D2 / D0 | D7 / D5 / D6 / D4 | stick izq. + D-pad |
+| X / Y | SW5 / SW6 | D11 / D12 | D14 / D15 | X / Y |
+| A / B | SW7 / SW8 | A0 / A1 | A1 / A2 | A / B |
+| L / R | SW9 / SW10 | D8 / D9 | D9 / D10 | LB / RB |
+| Select / Start | SW11 / SW12 | D5 / D10 | D8 / D16 | BACK / START |
 
 Todas en `INPUT_PULLUP`, activas en bajo. La cruceta se manda como stick izquierdo
 **y** D-pad para máxima compatibilidad.
+
+## Dos módulos compatibles: Blend Micro o Arduino Pro Micro
+
+Los zócalos J1/J2 aceptan cualquiera de los dos, **uno a la vez**:
+
+| | Blend Micro V1.0 | Arduino Pro Micro (2×12) |
+|---|---|---|
+| Posición en el zócalo | las 14 posiciones | **alineado hacia abajo**: su pin 1 en la posición 3 (marca `PRO MICRO` en la cara inferior); las posiciones 1 y 2 quedan vacías |
+| USB | a ras del canto superior | unos 4–5 mm hacia dentro del canto |
+| Puente **JP1** (cara superior, entre los zócalos) | **abierto** (como sale de fábrica) | **cerrado** con una gota de estaño |
+| Firmware | `firmware/redbearpad_xinput/` | `firmware/redbearpad_xinput_promicro/` |
+
+JP1 une a GND la posición J2.4, donde cae un pin GND del Pro Micro (sus tres
+GND están unidos dentro del módulo, basta uno). En la Blend esa posición es A5,
+un pin libre: por eso el puente va ahí y no en los otros dos GND del Pro Micro,
+que caen sobre SCK/MOSI del Bluetooth de la Blend.
+
+⚠️ Antes de enchufar un Pro Micro, comprobar con multímetro que su pin GND del
+lado de RAW/VCC coincide con J2.4: hay clones con el pinout rotulado distinto.
+La compatibilidad con Pro Micro **no está probada en hardware**, y el sketch
+del Pro Micro no se ha compilado en esta máquina.
 
 ## Compilar y flashear (XInput)
 

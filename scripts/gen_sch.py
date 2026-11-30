@@ -84,11 +84,13 @@ c04_blk = extract_symbol("Connector_Generic.kicad_sym", "Conn_01x04")
 sw_pins = pin_map(sw_blk)
 c14_pins = pin_map(c14_blk)
 c04_pins = pin_map(c04_blk)
+jp_blk = extract_symbol("Jumper.kicad_sym", "SolderJumper_2_Open")
+jp_pins = pin_map(jp_blk)
 
 # 12 entradas (sin OLED). Cada SWn a su pin de header segun el contrato v2.
 J1_NETS = ["GND", "GND", None, None, None, None, None, None,
            "SW4", "SW2", "SW3", "SW1", "SW11", "SW9"]
-J2_NETS = ["GND", None, None, None, None, None, None, "SW8",
+J2_NETS = ["GND", None, None, "PM_GND", None, None, None, "SW8",
            "SW7", None, "SW6", "SW5", "SW12", "SW10"]
 
 body = []
@@ -127,6 +129,15 @@ place_conn("J2", "BlendMicro_fila_der",
            "Connector_PinSocket_2.54mm:PinSocket_1x14_P2.54mm_Vertical",
            "Connector_Generic:Conn_01x14", c14_pins, J2_NETS, 203.2, 63.5)
 
+# JP1: puente de soldadura abierto. Cerrado une J2.4 (GND del Arduino Pro
+# Micro; A5 en la Blend Micro) a GND. Abierto = Blend, cerrado = Pro Micro.
+body.append(sym_instance("Jumper:SolderJumper_2_Open", "JP1", "PM_GND",
+                         "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
+                         254.0, 63.5, ["1", "2"]))
+for num, net in (("1", "PM_GND"), ("2", "GND")):
+    px, py = jp_pins[num]
+    body.append(glabel(net, 254.0 + px, 63.5 - py, left=px < 0))
+
 sch = f"""(kicad_sch (version 20231120) (generator "gen_sch")
   (uuid "{ROOT_UUID}")
   (paper "A3")
@@ -134,6 +145,7 @@ sch = f"""(kicad_sch (version 20231120) (generator "gen_sch")
 {sw_blk}
 {c14_blk}
 {c04_blk}
+{jp_blk}
   )
 {chr(10).join(body)}
   (sheet_instances (path "/" (page "1")))

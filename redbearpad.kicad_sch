@@ -842,6 +842,192 @@
 		)
 		(embedded_fonts no)
 	)
+(symbol "Jumper:SolderJumper_2_Open"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 0)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(property "Reference" "JP"
+			(at 0 2.032 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "SolderJumper_2_Open"
+			(at 0 -2.54 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Solder Jumper, 2-pole, open"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_keywords" "solder jumper SPST"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_fp_filters" "SolderJumper*Open*"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(symbol "SolderJumper_2_Open_0_1"
+			(polyline
+				(pts
+					(xy -0.254 1.016) (xy -0.254 -1.016)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start -0.254 -1.016)
+				(mid -1.2656 0)
+				(end -0.254 1.016)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start -0.254 -1.016)
+				(mid -1.2656 0)
+				(end -0.254 1.016)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(arc
+				(start 0.254 1.016)
+				(mid 1.2656 0)
+				(end 0.254 -1.016)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(arc
+				(start 0.254 1.016)
+				(mid 1.2656 0)
+				(end 0.254 -1.016)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.254 1.016) (xy 0.254 -1.016)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "SolderJumper_2_Open_1_1"
+			(pin passive line
+				(at -3.81 0 0)
+				(length 2.54)
+				(name "A"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 3.81 0 180)
+				(length 2.54)
+				(name "B"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
   )
   (symbol (lib_id "Switch:SW_Push") (at 63.5 25.4 0) (unit 1)
     (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
@@ -1062,7 +1248,7 @@
   (global_label "GND" (shape passive) (at 198.11999999999998 48.26 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "31721bac-d497-5136-bbbf-5e617a371072"))
   (no_connect (at 198.11999999999998 50.8) (uuid "9f907715-2614-5d3f-bfc2-2544dec007ff"))
   (no_connect (at 198.11999999999998 53.34) (uuid "791aea55-dc74-58cd-b352-cb6483998666"))
-  (no_connect (at 198.11999999999998 55.88) (uuid "8a73be27-7cb8-55d1-9773-ad943049d526"))
+  (global_label "PM_GND" (shape passive) (at 198.11999999999998 55.88 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "8a73be27-7cb8-55d1-9773-ad943049d526"))
   (no_connect (at 198.11999999999998 58.42) (uuid "3f3e5e5a-abca-53bd-bc39-8a4f7ddeaa74"))
   (no_connect (at 198.11999999999998 60.96) (uuid "27cfeeab-f4e1-5f5a-bf74-0526ddb496b0"))
   (no_connect (at 198.11999999999998 63.5) (uuid "d1b01e08-cbca-549b-bf3b-be2da4212d69"))
@@ -1073,5 +1259,18 @@
   (global_label "SW5" (shape passive) (at 198.11999999999998 76.2 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "429114c3-0bdf-5032-a5d4-7fc1adfca183"))
   (global_label "SW12" (shape passive) (at 198.11999999999998 78.74 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "c2ce7445-731f-5a51-92d8-ba3aae78bebe"))
   (global_label "SW10" (shape passive) (at 198.11999999999998 81.28 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "99075188-783d-5abc-9252-095f9b9be268"))
+  (symbol (lib_id "Jumper:SolderJumper_2_Open") (at 254.0 63.5 0) (unit 1)
+    (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+    (uuid "34a8f9e0-8097-5687-baf6-98375f2ee9bf")
+    (property "Reference" "JP1" (at 254.0 55.88 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "PM_GND" (at 254.0 71.12 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm" (at 254.0 63.5 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (property "Datasheet" "" (at 254.0 63.5 0) (effects (font (size 1.27 1.27)) (hide yes)))
+    (pin "1" (uuid "2aa30e58-8ef7-5135-bf82-697c03357301"))
+    (pin "2" (uuid "d8d40b04-bc41-5d19-b910-b8d0d44bb6e0"))
+    (instances (project "redbearpad" (path "/f0a11111-2222-3333-4444-555566667777" (reference "JP1") (unit 1))))
+  )
+  (global_label "PM_GND" (shape passive) (at 250.19 63.5 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "449dc649-06bb-57af-a55d-94f9924c48c9"))
+  (global_label "GND" (shape passive) (at 257.81 63.5 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "8ebf7d53-1ede-5859-9ad2-529c5369b950"))
   (sheet_instances (path "/" (page "1")))
 )

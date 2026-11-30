@@ -1,6 +1,6 @@
 """Comprueba sobre redbearpad.kicad_pcb (no sobre el generador) que ninguna
 esquina de pista gira mas de 45 grados. Cuenta tambien los cambios de capa en
-vias; las esquinas en el centro de un pad no cuentan. Ejecutar con el python
+vias y las esquinas en el centro de un pad. Ejecutar con el python
 de KiCad. Sale con codigo 1 si alguna esquina no cumple.
 """
 import math, os, sys
@@ -12,7 +12,6 @@ board = pcbnew.LoadBoard(os.path.normpath(os.path.join(HERE, "..", "redbearpad.k
 def key(p):
     return (round(p.x / 1e6, 3), round(p.y / 1e6, 3))
 
-pads = {key(p.GetPosition()) for fp in board.GetFootprints() for p in fp.Pads()}
 ends = {}                                   # (net, punto) -> [otro extremo]
 nseg = 0
 for t in board.GetTracks():
@@ -25,7 +24,7 @@ for t in board.GetTracks():
 
 bad, worst = [], 0.0
 for (net, (x, y)), others in ends.items():
-    if (x, y) in pads or len(others) < 2:
+    if len(others) < 2:
         continue
     if len(others) != 2:
         bad.append((net, x, y, "union en T"))

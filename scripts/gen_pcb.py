@@ -267,8 +267,8 @@ TRACKS = [
                     (28.25 + 22.75 - PIN(9), PIN(9)), (J1X, PIN(9))]),
     ("SW9", F, TW, [(13.75, 2.59), (16, 4.84), (16, 8), (37.5, 8),          # L
                     (37.5, PIN(14) - 1), (38.5, PIN(14)), (J1X, PIN(14))]),
-    ("SW11", B, TW, [(28.75, 37.75), (35.25, 37.75), (35.25, PIN(13) + 1),  # Select
-                     (36.25, PIN(13)), (J1X, PIN(13))]),
+    ("SW11", B, TW, [(28.75, 37.75), (35.25, 37.75), (36.25, 36.75),        # Select
+                     (36.25, PIN(13) + 1), (37.25, PIN(13)), (J1X, PIN(13))]),
     # ---- lado derecho -> J2 ----
     ("SW5", F, TW, [(74.25, 22.75), (63, 22.75), (63, PIN(12) - 3.1),       # X
                     (59.9, PIN(12))]),
@@ -282,8 +282,8 @@ TRACKS = [
                     (66 - (25 - PIN(8)), PIN(8)), (J2X, PIN(8))]),
     ("SW10", F, TW, [(77.75, 2.59), (80, 4.84), (80, 8), (57.6, 8),         # R
                      (57.6, PIN(14) - 1), (56.6, PIN(14)), (J2X, PIN(14))]),
-    ("SW12", B, TW, [(67.25, 37.75), (60.75, 37.75), (60.75, PIN(13) + 1),  # Start
-                     (59.75, PIN(13)), (J2X, PIN(13))]),
+    ("SW12", B, TW, [(67.25, 37.75), (60.75, 37.75), (59.75, 36.75),        # Start
+                     (59.75, PIN(13) + 1), (58.75, PIN(13)), (J2X, PIN(13))]),
     # ---- Pro Micro: J2.4 -> JP1 (cara superior, entre los zocalos) ----
     ("PM_GND", F, TW, [(JP1X + 0.65, PIN(4)), (J2X, PIN(4))]),
 ]
@@ -292,21 +292,18 @@ VIAS = [("SW1", 36.3, PIN(12)), ("SW2", 34, PIN(10)),
 
 CHAMFER = 1.0                            # mm recortados a cada lado de la esquina
 def chamfer(pts):
-    """Reemplaza cada esquina de mas de 45 grados por un chaflan a 45. Las
-    esquinas que caen en el centro de un pad se dejan (el pad las cubre)."""
+    """Reemplaza cada esquina de mas de 45 grados por un chaflan a 45."""
     out = [pts[0]]
     for a, b, d in zip(pts, pts[1:], pts[2:]):
         l1, l2 = math.dist(a, b), math.dist(b, d)
         u = ((b[0] - a[0]) / l1, (b[1] - a[1]) / l1)
         v = ((d[0] - b[0]) / l2, (d[1] - b[1]) / l2)
-        if (round(b[0], 3), round(b[1], 3)) in PADPTS or u[0] * v[0] + u[1] * v[1] > 0.70:
+        if u[0] * v[0] + u[1] * v[1] > 0.70:
             out.append(b)
         else:
             c = min(CHAMFER, l1 / 2, l2 / 2)
             out += [(b[0] - u[0] * c, b[1] - u[1] * c), (b[0] + v[0] * c, b[1] + v[1] * c)]
     return out + [pts[-1]]
-PADPTS = {(round(p.GetPosition().x / 1e6, 3), round(p.GetPosition().y / 1e6, 3))
-          for fp in fps.values() for p in fp.Pads()}
 SEGS = []                                # (net, a, b) de todo segmento creado
 for net, layer, width, pts in TRACKS:
     pts = chamfer(pts)
@@ -318,16 +315,16 @@ for net, layer, width, pts in TRACKS:
         t.SetNet(net_objs[net])
         board.Add(t)
 # Regla de inspeccion: ninguna esquina de pista gira mas de 45 grados (sin
-# angulos rectos ni agudos), tampoco al cambiar de capa en una via. Las
-# esquinas que caen en el centro de un pad no cuentan.
+# angulos rectos ni agudos), tampoco al cambiar de capa en una via ni en el
+# centro de un pad.
 _ends = {}
 for net, a, b in SEGS:
     for p, q in ((a, b), (b, a)):
         _ends.setdefault((net, round(p[0], 3), round(p[1], 3)), []).append(q)
 for (net, x, y), others in _ends.items():
-    if (x, y) in PADPTS or len(others) < 2:
+    if len(others) < 2:
         continue
-    assert len(others) == 2, ("union en T fuera de pad", net, x, y)
+    assert len(others) == 2, ("union en T", net, x, y)
     (ux, uy), (vx, vy) = [((q[0] - x) / math.hypot(q[0] - x, q[1] - y),
                            (q[1] - y) / math.hypot(q[0] - x, q[1] - y)) for q in others]
     assert ux * vx + uy * vy < -0.70, ("esquina > 45 grados", net, x, y)

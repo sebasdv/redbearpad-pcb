@@ -5,7 +5,8 @@ colocando global labels exactamente en el punto de conexion de cada pin
 """
 import os, re, uuid
 
-KICAD_SYMS = r"C:\Users\sebastian.duarte\AppData\Local\Programs\KiCad\9.0\share\kicad\symbols"
+KICAD_SYMS = os.path.join(os.environ.get(
+    "KICAD_SHARE", r"C:\Program Files\KiCad\9.0\share\kicad"), "symbols")
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, "..", "redbearpad.kicad_sch"))
 ROOT_UUID = "f0a11111-2222-3333-4444-555566667777"
@@ -106,14 +107,14 @@ def place_conn(ref, value, fp, lib_id, pins, nets, x, y):
 # Reset counter for deterministic UUID generation
 _uuid_counter = 0
 
-SW_FP_MX   = "redbearpad:SW_Redragon_LowProfile_PCB_1.00u"
-SW_FP_TACT = "redbearpad:SW_Tact_CAX_4.5x4.5"
-TACT_REFS = {"SW11", "SW12"}
+SW_FP_TACT   = "Button_Switch_THT:SW_PUSH_6mm"
+SW_FP_ANGLED = "Button_Switch_THT:SW_Tactile_SPST_Angled_PTS645Vx58-2LFS"
+ANGLED_REFS = {"SW9", "SW10"}       # L y R: acodados en el canto superior
 for k in range(12):
     ref = "SW%d" % (k + 1)
     x, y = 63.5, 25.4 + 15.24 * k
-    fp = SW_FP_TACT if ref in TACT_REFS else SW_FP_MX
-    body.append(sym_instance("Switch:SW_Push", ref, "Tact_CAX" if ref in TACT_REFS else "Redragon_LP",
+    fp = SW_FP_ANGLED if ref in ANGLED_REFS else SW_FP_TACT
+    body.append(sym_instance("Switch:SW_Push", ref, "Tact_6x6_Angled" if ref in ANGLED_REFS else "Tact_6x6",
                              fp, x, y, ["1", "2"]))
     for num, net in (("1", ref), ("2", "GND")):
         px, py = sw_pins[num]

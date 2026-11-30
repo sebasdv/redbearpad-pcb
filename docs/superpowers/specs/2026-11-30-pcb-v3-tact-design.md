@@ -1,7 +1,7 @@
 # RedBearPad v3 — placa solo con tact switches 6×6 — Diseño
 
 **Fecha:** 2026-11-30
-**Estado:** Pendiente de aprobación
+**Estado:** Aprobado (2026-11-30)
 **Rama:** `pcb-v3-tact` (trabajo solo local, sin push)
 
 ## Intención

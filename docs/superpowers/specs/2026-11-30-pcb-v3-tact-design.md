@@ -90,16 +90,19 @@ Cruceta centrada en (16, 25) y diamante en (80, 25), ambos con radio 9 mm.
 | SW8 | B (derecha) | (89, 25) | J2.8 |
 | SW9 | L, acodado | x = 16, canto superior | J1.14 |
 | SW10 | R, acodado | x = 80, canto superior | J2.14 |
-| SW11 | Select | (34, 40) | J1.13 |
-| SW12 | Start | (62, 40) | J2.13 |
+| SW11 | Select | (32, 40) | J1.13 |
+| SW12 | Start | (64, 40) | J2.13 |
 
-`SW_PUSH_6mm` tiene el origen en el pad 1, no en el centro del cuerpo: el
-script debe compensar el offset para que el centro del cuerpo caiga en la tabla.
+`SW_PUSH_6mm` tiene el origen en el pad 1: centro del cuerpo = origen + (3.25, 2.25).
+El script compensa ese offset. El footprint tiene dos pads "1" y dos pads "2":
+**los cuatro pads reciben net** (el script actual solo asigna el primero de cada
+número; hay que iterar todos los pads).
 
-L y R: rotados para que el émbolo apunte hacia y negativo y sobresalga del
-borde y=0; el cuerpo queda a ras o levemente dentro del borde, según el
-datasheet PTS645V. El script debe verificar con un assert que el émbolo queda
-fuera del contorno.
+L y R: **orientación 0°** (el footprint ya apunta el émbolo hacia y negativo).
+Centro del cuerpo = origen + 2.25 en x, así que origen x = 13.75 (L) y 77.75 (R).
+Cara frontal del cuerpo **a ras del borde**: origen y = 2.59. Con la variante
+x58 el émbolo sobresale 3.26 mm. El script verifica con un assert que el émbolo
+queda fuera del contorno. Holgura calculada al courtyard de Arriba/Y: 5.2 mm.
 
 Convención del diamante: Y arriba, A abajo, X izquierda, B derecha. Coincide
 con el firmware actual sin tocarlo.
@@ -131,7 +134,7 @@ footprint.
 
 - Through-hole para todos los tact, por firmeza, sobre todo en L y R.
 - Start y Select también pasan a 6×6, fuera de la zona de la Blend Micro, en
-  (34, 40) y (62, 40), para no dejar soldaduras tapadas por el módulo.
+  (32, 40) y (64, 40): quedan a más de 2 mm del borde del módulo, sin soldaduras tapadas.
 - Footprint acodado PTS645V como referencia genérica de tact 6×6 acodado.
 - Se sobrescriben los archivos `redbearpad.*` en una rama; la v2 queda en `master`.
 - Centro de los grupos en y = 25 y L/R en x = 16 / x = 80.
@@ -142,5 +145,7 @@ footprint.
   mano o por script. Son 12 nets más GND por planos.
 - Si el courtyard de L/R choca con Arriba/Y, bajar el centro de ambos grupos
   hasta 1–2 mm (manteniendo simetría) antes que mover L/R.
-- Serigrafía: etiqueta de función junto a cada botón, sin pisar pads.
+- Serigrafía: etiqueta de función junto a cada botón, sin pisar pads. El texto
+  "REDBEARPAD" de la v2 en (75, 8) cae sobre R/Y: reubicarlo.
+- Freerouting no está en el PATH de esta máquina (Java sí): prever ruteo por script o a mano.
 - Borrar DXF/DSN/SES/STEP de la v2 que queden obsoletos, o regenerarlos.

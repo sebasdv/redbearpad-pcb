@@ -60,6 +60,10 @@ ANGLED_FP = (BTN_LIB, "SW_Tactile_SPST_Angled_PTS645Vx58-2LFS")
 S14 = (os.path.join(KICAD_FP, "Connector_PinSocket_2.54mm.pretty"),
        "PinSocket_1x14_P2.54mm_Vertical")
 HOLE = (LOCAL_LIB, "MountingHole_3.1mm")
+# Perforacion pasante M2 (2.2 mm NPTH) al centro de la cruceta y del diamante:
+# fija el pulsador plastico que presiona los 4 tact de cada grupo.
+HOLE_M2 = (os.path.join(KICAD_FP, "MountingHole.pretty"), "MountingHole_2.2mm_M2")
+M2_CLEAR = 2.5                           # mm sin pistas alrededor del centro
 JUMPER_FP = (os.path.join(KICAD_FP, "Jumper.pretty"),
              "SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm")
 BLENDMICRO_FP = (LOCAL_LIB, "BlendMicro_Module")
@@ -84,6 +88,7 @@ PLACE = {
     # JP1 (cara superior, entre los zocalos, a la altura de J2.4): cerrado =
     # Arduino Pro Micro, abierto = Blend Micro. Girado 180: pad 1 hacia J2.
     "JP1": (JUMPER_FP, 52.5, 1.667 + 3 * 2.54, False),
+    "H5": (HOLE_M2, 16, 25, False), "H6": (HOLE_M2, 80, 25, False),
     "H1": (HOLE, 4, 4, False), "H2": (HOLE, 92, 4, False),
     "H3": (HOLE, 4, H - 4, False), "H4": (HOLE, 92, H - 4, False),
     # Placeholder visual (sin pads, sin nets) del modulo Blend Micro enchufado
@@ -107,7 +112,7 @@ for ref, ((lib, fpname), x, y, flip) in PLACE.items():
     fp = pcbnew.FootprintLoad(lib, fpname)
     assert fp is not None, (lib, fpname)
     fp.SetReference(ref)
-    if ref.startswith("SW") or ref == "JP1":
+    if ref.startswith("SW") or ref in ("JP1", "H5", "H6"):
         fp.Reference().SetVisible(False)   # se rotula por funcion (UP, A, ...)
     if ref in ("J1", "J2"):
         # BlendMicro_Module_V1_mirrored.step ya incluye sus propios headers
@@ -239,7 +244,9 @@ def npth_keepout(cx, cy, r, segs=32):
     board.Add(z)
 
 for ref, (_, x, y, _) in PLACE.items():
-    if ref.startswith("H"):
+    if ref in ("H5", "H6"):
+        npth_keepout(x, y, 2.2)          # M2: sin cobre bajo la cabeza del tornillo
+    elif ref.startswith("H"):
         npth_keepout(x, y, 1.95)         # agujero de montaje 3.1 mm
 
 # ---------- pistas ----------
@@ -261,8 +268,9 @@ TRACKS = [
     ("SW2", F, TW, [(12.75, 31.75), (33, 31.75), (33, PIN(10) + 1),         # Abajo
                     (34, PIN(10))]),
     ("SW2", B, TW, [(34, PIN(10)), (J1X, PIN(10))]),
-    ("SW3", B, TW, [(3.75, 22.75), (10.25, 22.75), (12.5, 25), (30, 25),    # Izquierda
-                    (30 + PIN(11) - 25, PIN(11)), (J1X, PIN(11))]),
+    ("SW3", B, TW, [(3.75, 22.75), (10.25, 22.75), (12.5, 25), (12.5, 27.25),  # Izquierda:
+                    (14.75, 29.5), (30, 29.5),          # rodea por abajo la perforacion M2
+                    (30 + 29.5 - PIN(11), PIN(11)), (J1X, PIN(11))]),
     ("SW4", B, TW, [(21.75, 22.75), (28.25, 22.75),                         # Derecha
                     (28.25 + 22.75 - PIN(9), PIN(9)), (J1X, PIN(9))]),
     ("SW9", F, TW, [(13.75, 2.59), (16, 4.84), (16, 8), (37.5, 8),          # L
@@ -278,8 +286,8 @@ TRACKS = [
     ("SW6", B, TW, [(59, PIN(11)), (J2X, PIN(11))]),
     ("SW7", B, TW, [(83.25, 31.75), (61, 31.75), (61, PIN(9)),              # A
                     (J2X, PIN(9))]),
-    ("SW8", B, TW, [(92.25, 22.75), (85.75, 22.75), (83.5, 25), (66, 25),   # B
-                    (66 - (25 - PIN(8)), PIN(8)), (J2X, PIN(8))]),
+    ("SW8", B, TW, [(92.25, 22.75), (85.75, 22.75), (83.5, 20.5), (63, 20.5),  # B: rodea
+                    (63 - (20.5 - PIN(8)), PIN(8)), (J2X, PIN(8))]),   # por arriba la M2
     ("SW10", F, TW, [(77.75, 2.59), (80, 4.84), (80, 8), (57.6, 8),         # R
                      (57.6, PIN(14) - 1), (56.6, PIN(14)), (J2X, PIN(14))]),
     ("SW12", B, TW, [(67.25, 37.75), (60.75, 37.75), (59.75, 36.75),        # Start
@@ -314,6 +322,20 @@ for net, layer, width, pts in TRACKS:
         t.SetWidth(FMM(width)); t.SetLayer(layer)
         t.SetNet(net_objs[net])
         board.Add(t)
+# Perforaciones M2 del pulsador plastico: ninguna pista a menos de M2_CLEAR
+# del centro (cabeza de tornillo M2 ~3.8 mm + margen).
+def _dist_seg(p, a, b):
+    ax, ay, bx, by = a[0], a[1], b[0], b[1]
+    t = ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)
+    t = max(0.0, min(1.0, t))
+    return math.hypot(p[0] - (ax + t * (bx - ax)), p[1] - (ay + t * (by - ay)))
+for ref in ("H5", "H6"):
+    c = (PLACE[ref][1], PLACE[ref][2])
+    assert c in ((16, 25), (80, 25)), (ref, c)
+    assert fps[ref].Pads()[0].GetDrillSize().x == FMM(2.2), ref
+    for net, a, b in SEGS:
+        assert _dist_seg(c, a, b) >= M2_CLEAR, ("pista sobre perforacion M2", ref, net, a, b)
+
 # Regla de inspeccion: ninguna esquina de pista gira mas de 45 grados (sin
 # angulos rectos ni agudos), tampoco al cambiar de capa en una via ni en el
 # centro de un pad.

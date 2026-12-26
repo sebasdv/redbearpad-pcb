@@ -13,12 +13,16 @@ La v2 (switches Redragon MX Low Profile, 96 × 64 mm) queda en la rama `master`.
 
 ```
  [L]═════════════ USB ═════════════[R]    L/R acodados, émbolo 3.26 mm fuera del canto
- o                                    o    o = perforación M3
+ o                                    o    o = perforación M3 (3.1 mm)
         UP                     Y
-     LT    RT               X     B        cruz centrada en (16, 25)
-        DN                     A           diamante centrado en (80, 25), radio 9 mm
+     LT  ·  RT               X  ·  B       · = perforación M2 (2.2 mm) al centro de cada grupo
+        DN                     A           cruz centrada en (16, 25); diamante en (80, 25), radio 9 mm
  o           SEL          STA         o
 ```
+
+Las dos perforaciones M2 pasantes, en (16, 25) y (80, 25), fijan el pulsador
+plástico que presiona los 4 tact de cada grupo. No hay cobre en un radio de
+2.2 mm ni pistas a menos de 2.5 mm del centro, para la cabeza del tornillo.
 
 Convención del diamante: **Y arriba, A abajo, X izquierda, B derecha**.
 

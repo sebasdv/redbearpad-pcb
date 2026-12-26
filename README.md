@@ -7,7 +7,7 @@ enumera como **control de Xbox 360 (XInput)** y Steam reconoce de forma nativa.
 accionados de lado. La Blend Micro V1.0 va enchufada en la cara inferior
 (headers hembra 2×14, USB hacia el borde superior).
 
-La v2 (switches Redragon MX Low Profile, 96 × 64 mm) queda en la rama `master`.
+La v2 (switches Redragon MX Low Profile, 96 × 64 mm) queda en la etiqueta `v2` del historial.
 
 ## Layout (vista desde arriba)
 
